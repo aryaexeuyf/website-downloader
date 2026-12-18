@@ -154,7 +154,7 @@ body.theme-basic #bg-ori { opacity:1; }
   animation:ringIn .7s .65s ease-out both;
 }
 @keyframes ringIn{ from{transform:scale(0) rotate(-90deg);opacity:0} to{transform:scale(1) rotate(0);opacity:1} }
-.sp-ring-svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+.sp-ring-svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; z-index:3; pointer-events:none; }
 .rk-track{ fill:none; stroke:rgba(255,255,255,.06); stroke-width:2.5; }
 .rk-fill{
   fill:none; stroke:url(#rgGrad); stroke-width:2.5;
@@ -163,9 +163,24 @@ body.theme-basic #bg-ori { opacity:1; }
 }
 @keyframes rkDraw{ to{ stroke-dashoffset:0 } }
 .sp-logo-img {
-  position:absolute; inset:clamp(10px,2.5vw,14px); border-radius:50%;
-  object-fit:cover; border:2px solid rgba(245,158,11,.4); background:#111;
-  box-shadow:0 0 30px rgba(245,158,11,.2);
+  position:absolute; top:50%; left:50%;
+  transform:translate(-50%,-50%);
+  width:calc(100% - 22px); height:calc(100% - 22px);
+  border-radius:50%; display:block; z-index:2;
+  object-fit:cover; border:2px solid rgba(245,158,11,.45); background:#111;
+  box-shadow:0 0 30px rgba(245,158,11,.22);
+}
+.sp-logo-fallback {
+  position:absolute; top:50%; left:50%;
+  transform:translate(-50%,-50%);
+  width:calc(100% - 22px); height:calc(100% - 22px);
+  border-radius:50%; z-index:1;
+  display:none; align-items:center; justify-content:center;
+  font-family:'Syne',sans-serif; font-weight:800;
+  font-size:clamp(1.3rem,4vw,1.9rem); color:#04070f;
+  background:linear-gradient(135deg,#fffbe0,#FBBF24 45%,#D97706);
+  border:2px solid rgba(245,158,11,.45);
+  box-shadow:0 0 30px rgba(245,158,11,.22);
 }
 
 /* G1 NEXTGEN title - improved */
@@ -302,7 +317,7 @@ main {
   background:rgba(255,255,255,.06); border:1px solid var(--border); color:var(--sub);
 }
 .plat-ic.yt{color:#FF0000}.plat-ic.tt{color:#FE2C55}.plat-ic.ig{color:#E1306C}
-.plat-ic.fb{color:#1877F2}.plat-ic.pin{color:#E60023}.plat-ic.mf{color:#3B82F6}
+.plat-ic.fb{color:#1877F2}.plat-ic.pin{color:#E60023}.plat-ic.sp{color:#1DB954}.plat-ic.mf{color:#3B82F6}
 
 /* Download box */
 .dl-box {
@@ -326,24 +341,6 @@ main {
   display:flex; gap:8px; align-items:stretch;
   flex-wrap:nowrap;
 }
-.format-row[hidden]{display:none!important}
-.format-row{
-  display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;
-  padding:10px 12px;border:1px solid var(--border);border-radius:12px;
-  background:rgba(0,0,0,.22)
-}
-.format-row label{font-size:.78rem;font-weight:600;color:var(--sub);display:flex;align-items:center;gap:7px}
-.format-row select,.quality-select{
-  min-width:0;padding:9px 12px;border-radius:10px;color:var(--txt);
-  background:#111827;border:1px solid rgba(255,255,255,.12);outline:none;
-  font:500 .82rem 'DM Sans',sans-serif
-}
-.format-row select{margin-left:auto}
-.format-row select:focus,.quality-select:focus{border-color:var(--gold);box-shadow:0 0 0 2px var(--glow-sm)}
-.quality-picker{display:flex;flex-direction:column;gap:8px}
-.quality-picker-label{font-size:.7rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--gold)}
-.quality-select{width:100%;padding:12px 13px}
-.quality-download{margin-top:2px}
 .input-wrap { position:relative; flex:1; min-width:0; display:flex; align-items:center; }
 .plat-ind {
   position:absolute; left:12px; top:50%; transform:translateY(-50%);
@@ -447,6 +444,8 @@ main {
   border:1px solid rgba(255,255,255,.07); transition:all .22s;
 }
 .dl-btn-a:hover { filter:brightness(1.22); transform:translateX(3px); box-shadow:0 6px 20px var(--glow-sm); }
+.dl-btn-a.downloading { opacity:.72; pointer-events:none; filter:brightness(1.08); }
+.dl-btn-a .dl-btn-arr { transition:transform .2s; }
 .dl-btn-ic { width:38px; height:38px; border-radius:10px; background:rgba(255,255,255,.1); display:flex; align-items:center; justify-content:center; font-size:.95rem; flex-shrink:0; }
 .dl-btn-tx { flex:1; min-width:0; }
 .dl-btn-title { font-weight:600; font-size:clamp(.85rem,2.2vw,.9rem); }
@@ -461,6 +460,49 @@ main {
   transition:var(--t1); flex:1; min-width:fit-content;
 }
 .btn-sec:hover { background:rgba(255,255,255,.08); color:var(--txt); border-color:rgba(255,255,255,.14); }
+
+/* ══════════════════════════════════════════════════
+   QUALITY PICKER
+══════════════════════════════════════════════════ */
+.q-picker {
+  display:none; flex-direction:column; gap:10px;
+  padding:12px; border-radius:14px;
+  background:rgba(0,0,0,.32); border:1px solid var(--border);
+}
+.q-picker.on { display:flex; }
+.q-tabs {
+  display:grid; grid-template-columns:1fr 1fr; gap:6px;
+}
+.q-tab {
+  padding:8px 10px; border-radius:10px;
+  border:1px solid var(--border); background:rgba(255,255,255,.03);
+  color:var(--sub); font-family:'DM Sans',sans-serif;
+  font-size:.78rem; font-weight:600; cursor:pointer;
+  display:flex; align-items:center; justify-content:center; gap:6px;
+  transition:all .2s;
+}
+.q-tab:hover { color:var(--txt); border-color:rgba(255,255,255,.16); }
+.q-tab.on {
+  background:var(--glow-sm); border-color:var(--gold); color:var(--gold);
+}
+.q-label {
+  font-size:.67rem; font-weight:700; letter-spacing:.09em;
+  text-transform:uppercase; color:var(--sub);
+  display:flex; align-items:center; justify-content:space-between;
+}
+.q-select {
+  width:100%; padding:10px 34px 10px 12px; border-radius:11px;
+  background:rgba(7,10,18,.94); color:var(--txt);
+  border:1px solid var(--border); outline:none;
+  font-family:'DM Sans',sans-serif; font-size:.84rem; font-weight:500;
+  cursor:pointer; transition:border-color .2s, box-shadow .2s;
+  appearance:none; -webkit-appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat:no-repeat; background-position:right 12px center;
+}
+.q-select:focus { border-color:var(--gold); box-shadow:0 0 0 3px var(--glow-sm); }
+.q-select option { background:#0b1020; color:#f1f5f9; }
+.q-note { font-size:.71rem; color:var(--sub); line-height:1.4; }
 
 /* ══════════════════════════════════════════════════
    VIDEO MODAL
@@ -591,6 +633,7 @@ footer {
 .plt-ig  {--gold:#E1306C;--gold-lt:#F77737;--gold-dk:#833AB4;--navy:#6a1a90;--grad:linear-gradient(135deg,#833AB4,#E1306C,#F77737);--glow:rgba(225,48,108,.35);--glow-sm:rgba(225,48,108,.1)}
 .plt-fb  {--gold:#4299E1;--gold-lt:#63B3ED;--gold-dk:#1877F2;--navy:#1877F2;--grad:linear-gradient(135deg,#1877F2,#0A4FA0);--glow:rgba(66,153,225,.35);--glow-sm:rgba(66,153,225,.1)}
 .plt-pin {--gold:#E60023;--gold-lt:#FF4444;--gold-dk:#8B0013;--navy:#7a0012;--grad:linear-gradient(135deg,#E60023,#8B0013);--glow:rgba(230,0,35,.35);--glow-sm:rgba(230,0,35,.1)}
+.plt-sp  {--gold:#1DB954;--gold-lt:#1ED760;--gold-dk:#0D5C27;--navy:#0a4a20;--grad:linear-gradient(135deg,#1DB954,#0D5C27);--glow:rgba(29,185,84,.35);--glow-sm:rgba(29,185,84,.1)}
 .plt-mf  {--gold:#3B82F6;--gold-lt:#60A5FA;--gold-dk:#1D4ED8;--navy:#1D4ED8;--grad:linear-gradient(135deg,#3B82F6,#1D4ED8);--glow:rgba(59,130,246,.35);--glow-sm:rgba(59,130,246,.1)}
 
 /* ══════════════════════════════════════════════════
@@ -814,9 +857,10 @@ footer {
         <circle class="rk-track" cx="50" cy="50" r="47"/>
         <circle class="rk-fill" cx="50" cy="50" r="47"/>
       </svg>
+      <div class="sp-logo-fallback" id="sp-logo-fb">G1</div>
       <img class="sp-logo-img"
         src="https://raw.githubusercontent.com/aryaexeuyf/Image/main/logo_g1.png"
-        alt="G1" onerror="this.style.display='none'">
+        alt="G1" onerror="this.style.display='none';document.getElementById('sp-logo-fb').style.display='flex';">
     </div>
 
     <div class="sp-title">G1 NEXTGEN</div>
@@ -829,6 +873,8 @@ footer {
       <div class="sp-plat" style="color:#E1306C"><i class="fab fa-instagram"></i></div>
       <div class="sp-plat" style="color:#1877F2"><i class="fab fa-facebook"></i></div>
       <div class="sp-plat" style="color:#E60023"><i class="fab fa-pinterest"></i></div>
+      <!-- Spotify sementara disembunyikan -->
+      <div class="sp-plat" style="color:#1DB954;display:none"><i class="fab fa-spotify"></i></div>
       <div class="sp-plat" style="color:#3B82F6"><i class="fas fa-fire"></i></div>
     </div>
 
@@ -868,13 +914,15 @@ footer {
   <div class="hero">
     <div class="hero-pill"><i class="fas fa-bolt"></i>&nbsp; Free · Fast · Unlimited</div>
     <h1 class="hero-title">Download Semua<br><span class="grad">Sosmed Video &amp; MP3</span></h1>
-    <p class="hero-sub">TikTok, YouTube, Instagram, Facebook, Pinterest, dan MediaFire — paste siji link, langsung download.</p>
+    <p class="hero-sub">TikTok, YouTube, Instagram, Facebook, Pinterest, MediaFire — paste satu link, langsung download.</p>
     <div class="plat-strip">
       <div class="plat-ic yt"><i class="fab fa-youtube"></i></div>
       <div class="plat-ic tt"><i class="fab fa-tiktok"></i></div>
       <div class="plat-ic ig"><i class="fab fa-instagram"></i></div>
       <div class="plat-ic fb"><i class="fab fa-facebook"></i></div>
       <div class="plat-ic pin"><i class="fab fa-pinterest"></i></div>
+      <!-- Spotify sementara disembunyikan -->
+      <div class="plat-ic sp" style="display:none"><i class="fab fa-spotify"></i></div>
       <div class="plat-ic mf"><i class="fas fa-fire"></i></div>
     </div>
   </div>
@@ -888,7 +936,7 @@ footer {
       <div class="input-wrap">
         <span class="plat-ind" id="plat-ind"><i class="fas fa-link"></i></span>
         <input type="url" id="urlInput"
-          placeholder="Paste link YouTube, TikTok, IG, FB, Pinterest, utawa MediaFire...">
+          placeholder="Paste link YouTube, TikTok, IG, FB, Pinterest, MediaFire...">
       </div>
       <button class="btn-paste" id="btn-paste">
         <i class="fas fa-clipboard"></i>&nbsp;Paste
@@ -897,14 +945,6 @@ footer {
         <i class="fas fa-cloud-arrow-down"></i>
         <span class="btn-proc-lbl">Proses</span>
       </button>
-    </div>
-
-    <div class="format-row" id="format-row" hidden>
-      <label for="format-mode"><i class="fas fa-sliders"></i> Output format</label>
-      <select id="format-mode" aria-label="Pilih format unduhan">
-        <option value="video">Video (MP4)</option>
-        <option value="audio">Audio (MP3)</option>
-      </select>
     </div>
 
     <!-- Loading -->
@@ -942,6 +982,15 @@ footer {
             <div class="res-label" id="res-label">Detail</div>
             <div class="res-title" id="vid-title">Judul konten</div>
             <div class="res-meta" id="res-meta"></div>
+          </div>
+          <div class="q-picker" id="q-picker">
+            <div class="q-tabs" id="q-tabs"></div>
+            <div class="q-label">
+              <span><i class="fas fa-sliders"></i>&nbsp;Pilih Kualitas</span>
+              <span id="q-count" style="color:var(--gold)"></span>
+            </div>
+            <select class="q-select" id="q-select" onchange="onQualityChange()"></select>
+            <div class="q-note" id="q-note"></div>
           </div>
           <div class="dl-btns" id="dl-btns"></div>
           <div class="act-row">
@@ -1053,7 +1102,7 @@ footer {
     <div class="sg">
       <div class="sg-label">Tentang</div>
       <p style="font-size:.81rem;color:var(--sub);line-height:1.7;margin-top:2px">
-        <strong style="color:var(--txt)">G1 NEXTGEN</strong> — Social Media Downloader<br>
+        <strong style="color:var(--txt)">G1 NEXTGEN</strong> — All Social Media Downloader<br>
         YT · TikTok · IG · FB · Pinterest · MediaFire
       </p>
       <button class="btn-sec" onclick="openDon()" style="margin-top:12px;justify-content:center;width:100%">
@@ -1355,9 +1404,12 @@ const PLAT = {
   facebook: {t:u=>/facebook\.com|fb\.watch|fb\.com/i.test(u),cls:'plt-fb',ic:'fab fa-facebook',nm:'Facebook',lt:'FETCHING FACEBOOK...'},
   pinterest:{t:u=>/pinterest\.com|pin\.it/i.test(u),  cls:'plt-pin',ic:'fab fa-pinterest',nm:'Pinterest',  lt:'FETCHING PINTEREST...'},
   mediafire:{t:u=>/mediafire\.com/i.test(u),          cls:'plt-mf', ic:'fas fa-fire',    nm:'MediaFire',   lt:'FETCHING MEDIAFIRE...'},
+  // Spotify sementara disembunyikan (API belum tersedia)
+  // spotify:  {t:u=>/spotify\.com/i.test(u),            cls:'plt-sp', ic:'fab fa-spotify', nm:'Spotify',     lt:'FETCHING SPOTIFY...'},
 };
 
-let curP=null, curUrls=[], curVidUrl='';
+const API_BASE = 'https://apiii-xrina.my.id/download';
+let curP=null, curUrls=[], curVidUrl='', curQualGroups=null, curQualTab='video';
 
 function detectP(u){ for(const[k,p]of Object.entries(PLAT)) if(p.t(u)) return k; return null; }
 
@@ -1367,8 +1419,7 @@ function applyTheme(pk){
   
   if(!pk){ 
     badge.classList.remove('on'); 
-    document.getElementById('plat-ind').innerHTML='<i class="fas fa-link"></i>';
-    document.getElementById('format-row').hidden=true;
+    document.getElementById('plat-ind').innerHTML='<i class="fas fa-link"></i>'; 
     return; 
   }
   
@@ -1378,19 +1429,13 @@ function applyTheme(pk){
   document.getElementById('badge-tx').textContent = p.nm;
   badge.classList.add('on');
   document.getElementById('plat-ind').innerHTML = `<i class="${p.ic}"></i>`;
-  document.getElementById('format-row').hidden = !['youtube','tiktok'].includes(pk);
   document.getElementById('ld-text').textContent = p.lt;
   document.getElementById('ld-icon').innerHTML = `<i class="${p.ic}"></i>`;
 }
 
 document.getElementById('urlInput').addEventListener('input', e=>{
   const pl = detectP(e.target.value.trim());
-  if(pl !== curP){
-    curP=pl;
-    const mode=document.getElementById('format-mode');
-    if(mode) mode.value='video';
-    applyTheme(pl);
-  }
+  if(pl !== curP){ curP=pl; applyTheme(pl); }
 });
 
 /* ─── PASTE BUTTON ──────────────────────── */
@@ -1428,9 +1473,14 @@ async function processVideo(){
   const url = document.getElementById('urlInput').value.trim();
   if(!url){ toast('Masukkan link terlebih dahulu','e'); document.getElementById('urlInput').focus(); return; }
   
+  if(/spotify\.com/i.test(url)){
+    toast('Spotify sementara sedang tidak tersedia.','i');
+    return;
+  }
+
   const pl = detectP(url);
   if(!pl){ 
-    toast('Link ora dikenali. Dukung: YouTube, TikTok, Instagram, Facebook, Pinterest, MediaFire','e'); 
+    toast('Link tidak dikenali. Dukung: YT, TikTok, IG, FB, Pinterest, MediaFire','e'); 
     return; 
   }
   
@@ -1441,9 +1491,8 @@ async function processVideo(){
   
   try{
     let data;
-    const outputMode=document.getElementById('format-mode')?.value || 'video';
-    if(pl==='youtube')   data = await fetchYT(url,outputMode);
-    if(pl==='tiktok')    data = await fetchTT(url,outputMode);
+    if(pl==='youtube')   data = await fetchYT(url);
+    if(pl==='tiktok')    data = await fetchTT(url);
     if(pl==='instagram') data = await fetchIG(url);
     if(pl==='facebook')  data = await fetchFB(url);
     if(pl==='pinterest') data = await fetchPIN(url);
@@ -1461,414 +1510,570 @@ async function processVideo(){
 }
 
 /* ─── API HELPERS ──────────────────────── */
-const API_BASE = 'https://apiii-xrina.my.id/download';
-
 async function apiGet(url){
-  const response = await fetch(url, {headers:{Accept:'application/json'}});
-  let payload;
-  try { payload = await response.json(); }
-  catch { throw new Error('Respons API ora valid JSON'); }
-  if(!response.ok) throw new Error(payload?.message || ('HTTP '+response.status));
-  if(payload?.status === false) throw new Error(payload.message || 'API nolak link iki');
-  return payload;
+  const r = await fetch(url);
+  if(!r.ok) throw new Error('HTTP '+r.status);
+  return r.json();
 }
 
-function ytId(u){
-  const m=u.match(/(?:v=|youtu\.be\/|\/embed\/|\/v\/|\/shorts\/)([a-zA-Z0-9_-]{11})/);
-  return m?m[1]:null;
+function ytId(u){ 
+  const m=u.match(/(?:v=|youtu\.be\/|\/embed\/|\/v\/|\/shorts\/)([a-zA-Z0-9_-]{11})/); 
+  return m?m[1]:null; 
 }
 
-function isAudioFormat(format){
-  return /audio|mp3|m4a|opus/i.test((format?.kind||'')+' '+(format?.label||''));
+function formatDuration(sec){
+  const n = Number(sec);
+  if(!n || n <= 0) return '';
+  const m = Math.floor(n/60);
+  const s = Math.floor(n%60);
+  return `${m}:${String(s).padStart(2,'0')}`;
 }
 
-function getFormatOptions(formats, mode){
-  if(!Array.isArray(formats)) return [];
-  return formats
-    .filter(f=>f && (f.url || f.forceUrl) && (mode==='audio' ? isAudioFormat(f) : !isAudioFormat(f)))
-    .map(f=>({
-      label:f.label || (mode==='audio'?'Audio':'Video'),
-      sub:[f.kind==='video-only'?'Video-only (audio ora klebu)':f.kind==='audio-only'?'Audio-only':f.kind, f.size].filter(Boolean).join(' · '),
-      url:f.url || f.forceUrl
-    }));
+function cleanText(s){
+  return String(s||'').replace(/&#x[\w]+;|&[a-z]+;/gi,'').trim();
 }
 
-async function fetchYT(url, mode='video'){
-  const endpoint=mode==='audio'?'ytmp3':'ytmp4';
-  const d=await apiGet(\`\${API_BASE}/\${endpoint}?url=\${encodeURIComponent(url)}\`);
-  if(!d.status || !d.data) throw new Error(d.message || 'YouTube ora ngasilake data');
+function escapeHtml(s){
+  return String(s||'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
 
-  const r=d.data;
-  let qualityOptions=getFormatOptions(r.formats, mode);
-  if(!qualityOptions.length && r.download_url){
-    qualityOptions=[{
-      label:r.quality || (mode==='audio'?'MP3':'MP4'),
-      sub:r.size || (mode==='audio'?'Audio':'Video'),
-      url:r.download_url
-    }];
+async function fetchYT(url){
+  let d = null;
+  let audioExtra = null;
+
+  try{
+    d = await apiGet(`${API_BASE}/ytmp4?url=${encodeURIComponent(url)}`);
+  }catch(e){
+    console.warn('ytmp4 failed, trying ytmp3 fallback', e);
   }
 
-  const vid=ytId(url);
-  return {
-    thumb:r.thumbnail || (vid?\`https://i.ytimg.com/vi/\${vid}/hqdefault.jpg\`:''),
-    ratio:'wide',
-    isVid:mode==='video',
-    vidUrl:mode==='video'?(qualityOptions[0]?.url||''):'',
-    title:r.title || 'YouTube Video',
-    author:'YouTube',
-    meta:[r.quality?{ic:'fas fa-sliders',tx:r.quality}:null].filter(Boolean),
-    qualityOptions,
-    btns:[],
-    isTT:false,
-    useTTEmbed:false
-  };
-}
+  if(!d || !d.status || !d.data){
+    audioExtra = await apiGet(`${API_BASE}/ytmp3?url=${encodeURIComponent(url)}`);
+    if(!audioExtra?.status || !audioExtra?.data) throw new Error('yt');
+    d = audioExtra;
+  }
 
-async function fetchTT(url, mode='video'){
-  if(mode==='audio'){
-    const d=await apiGet(\`\${API_BASE}/ttmp3?url=\${encodeURIComponent(url)}\`);
-    if(!d.status || !d.data) throw new Error(d.message || 'TikTok audio ora kasedhiya');
-    const r=d.data;
-    const audioUrl=r.audio_url || r.downloads?.audio?.url || r.url || '';
-    return {
-      thumb:r.cover || '',
-      ratio:'portrait',
-      isVid:false,
-      vidUrl:'',
-      title:r.music_title || 'TikTok Audio',
-      author:r.author || 'TikTok',
-      meta:r.music_title?[{ic:'fas fa-music',tx:r.music_title}]:[],
-      qualityOptions:audioUrl?[{label:'MP3 · Audio',sub:r.filename || 'TikTok audio',url:audioUrl}]:[],
-      btns:[],
-      isTT:true,
-      useTTEmbed:false
+  const r = d.data;
+  const vid = ytId(url);
+  const thumb = r.thumbnail || (vid ? `https://i.ytimg.com/vi/${vid}/hqdefault.jpg` : '');
+
+  const rawFormats = Array.isArray(r.formats) ? r.formats : [];
+  const videoFormats = [];
+  const audioFormats = [];
+
+  rawFormats.forEach(f=>{
+    const dlUrl = f.forceUrl || f.url;
+    if(!dlUrl) return;
+    const item = {
+      label: f.label || f.quality || (f.kind==='audio-only'?'Audio':'Video'),
+      size: f.size || '',
+      kind: f.kind || '',
+      url: dlUrl,
+      directUrl: f.url || dlUrl,
+      ic: f.kind==='audio-only' ? 'fas fa-music' : 'fas fa-video'
     };
+    if(f.kind === 'audio-only' || /mp3|m4a|opus|audio/i.test(item.label)){
+      audioFormats.push(item);
+    }else{
+      videoFormats.push(item);
+    }
+  });
+
+  // Fallback: jika ytmp4 tidak membawa format audio, coba ambil dari ytmp3
+  if(!audioFormats.length && !audioExtra){
+    try{
+      const aRes = await apiGet(`${API_BASE}/ytmp3?url=${encodeURIComponent(url)}`);
+      if(aRes?.status && aRes?.data){
+        const af = Array.isArray(aRes.data.formats) ? aRes.data.formats : [];
+        af.forEach(f=>{
+          const dlUrl = f.forceUrl || f.url;
+          if(!dlUrl) return;
+          audioFormats.push({
+            label: f.label || aRes.data.quality || 'Audio MP3',
+            size: f.size || aRes.data.size || '',
+            kind: 'audio-only',
+            url: dlUrl,
+            directUrl: f.url || dlUrl,
+            ic: 'fas fa-music'
+          });
+        });
+        if(!audioFormats.length && (aRes.data.force_url || aRes.data.download_url)){
+          audioFormats.push({
+            label: aRes.data.quality || 'Audio MP3',
+            size: aRes.data.size || '',
+            kind: 'audio-only',
+            url: aRes.data.force_url || aRes.data.download_url,
+            directUrl: aRes.data.download_url || aRes.data.force_url,
+            ic: 'fas fa-music'
+          });
+        }
+      }
+    }catch(e){
+      console.warn('ytmp3 supplementary fetch failed', e);
+    }
   }
 
-  const d=await apiGet(\`\${API_BASE}/tiktok?url=\${encodeURIComponent(url)}\`);
-  if(!d.status || !d.data) throw new Error(d.message || 'TikTok ora ngasilake data');
-
-  const r=d.data;
-  const downloads=r.downloads || {};
-  const qualityOptions=[];
-  if(downloads.no_watermark?.url){
-    qualityOptions.push({
-      label:'MP4 · Tanpa watermark',
-      sub:downloads.no_watermark.filename || 'No watermark',
-      url:downloads.no_watermark.url
-    });
-  }
-  if(downloads.watermark?.url){
-    qualityOptions.push({
-      label:'MP4 · nganggo watermark',
-      sub:downloads.watermark.filename || 'With watermark',
-      url:downloads.watermark.url
-    });
-  }
-  const fallbackVideo=r.video_url || r.download_url || '';
-  if(!qualityOptions.length && fallbackVideo){
-    qualityOptions.push({label:'MP4 · Video',sub:r.filename || 'TikTok video',url:fallbackVideo});
+  // Fallback jika formats kosong
+  if(!videoFormats.length && !audioFormats.length && (r.force_url || r.download_url)){
+    const dlUrl = r.force_url || r.download_url;
+    const isAud = r.format === 'audio';
+    const item = {
+      label: r.quality || (isAud ? 'Audio MP3' : 'Video MP4'),
+      size: r.size || '',
+      kind: isAud ? 'audio-only' : 'video',
+      url: dlUrl,
+      directUrl: r.download_url || dlUrl,
+      ic: isAud ? 'fas fa-music' : 'fas fa-video'
+    };
+    if(isAud) audioFormats.push(item);
+    else videoFormats.push(item);
   }
 
-  const rawTitle=r.caption || r.desc || r.description || r.title || '';
-  const title=/^https?:\/\//i.test(rawTitle)?'TikTok Video':(rawTitle || 'TikTok Video');
-  const thumb=r.cover || r.thumbnail || '';
-  const firstVideo=qualityOptions[0]?.url || '';
+  const meta = [];
+  if(r.quality) meta.push({ic:'fas fa-high-definition', tx:r.quality});
+  if(r.size && !(r.quality||'').includes(r.size)) meta.push({ic:'fas fa-weight-hanging', tx:r.size});
+
+  const qualityGroups = {
+    video: videoFormats,
+    audio: audioFormats
+  };
+
+  const firstVid = videoFormats[0];
+  const firstAud = audioFormats[0];
+  const defaultItem = firstVid || firstAud;
+  const btns = [];
+  if(firstVid) btns.push({lb:'Download Video', sub:firstVid.label, url:firstVid.url, ic:'fas fa-video'});
+  if(firstAud) btns.push({lb:'Download Audio', sub:firstAud.label, url:firstAud.url, ic:'fas fa-music'});
 
   return {
     thumb,
-    ratio:'portrait',
-    isVid:!!firstVideo,
-    vidUrl:firstVideo,
-    ttUrl:url,
-    isTT:true,
-    useTTEmbed:!thumb,
-    title,
-    author:r.author || 'TikTok',
-    meta:r.music_title?[{ic:'fas fa-music',tx:r.music_title}]:[],
-    qualityOptions,
-    btns:[]
+    ratio: 'wide',
+    isVid: !!firstVid,
+    vidUrl: firstVid?.directUrl || '',
+    title: r.title || 'YouTube Video',
+    author: 'YouTube',
+    meta,
+    btns,
+    qualityGroups,
+    isTT: false,
+    useTTEmbed: false
+  };
+}
+
+async function fetchTT(url){
+  const d = await apiGet(`${API_BASE}/tiktok?url=${encodeURIComponent(url)}`);
+  if(!d.status || !d.data) throw new Error('tt');
+
+  const r = d.data;
+  const dl = r.downloads || {};
+  let thumb = r.cover || null;
+  let useTTEmbed = false;
+
+  if(!thumb){
+    try{
+      const oe = await fetch(`https://www.tiktok.com/oembed?url=${encodeURIComponent(url)}`);
+      const od = await oe.json();
+      thumb = od.thumbnail_url || null;
+    }catch{}
+  }
+  if(!thumb) useTTEmbed = true;
+
+  const btns = [];
+  if(dl.no_watermark?.url){
+    btns.push({lb:'Download Video (No WM)', sub:'MP4 Tanpa Watermark', url:dl.no_watermark.url, filename:dl.no_watermark.filename||'tiktok_nowm.mp4', ic:'fas fa-video'});
+  }
+  if(dl.watermark?.url){
+    btns.push({lb:'Download Video (Watermark)', sub:'MP4 Dengan Watermark', url:dl.watermark.url, filename:dl.watermark.filename||'tiktok_wm.mp4', ic:'fas fa-film'});
+  }
+
+  let audioUrl = dl.audio?.url || '';
+  if(!audioUrl){
+    try{
+      const aRes = await apiGet(`${API_BASE}/ttmp3?url=${encodeURIComponent(url)}`);
+      if(aRes?.status && aRes?.data?.audio_url) audioUrl = aRes.data.audio_url;
+    }catch{}
+  }
+  if(audioUrl){
+    btns.push({lb:'Download Audio MP3', sub:r.music_title || 'Audio Only', url:audioUrl, filename:dl.audio?.filename||'tiktok_audio.mp3', ic:'fas fa-music'});
+  }
+
+  const meta = [];
+  const dur = formatDuration(r.duration);
+  if(dur) meta.push({ic:'fas fa-clock', tx:dur});
+  if(r.music_title) meta.push({ic:'fas fa-music', tx:r.music_title});
+
+  const authorRaw = r.author || 'user';
+  return {
+    thumb,
+    ratio: 'portrait',
+    isVid: !useTTEmbed && !!dl.no_watermark?.url,
+    vidUrl: dl.no_watermark?.url || dl.watermark?.url || '',
+    ttUrl: url,
+    isTT: true,
+    useTTEmbed,
+    title: r.title || 'TikTok Video',
+    author: authorRaw.startsWith('@') ? authorRaw : '@' + authorRaw,
+    meta,
+    btns
   };
 }
 
 async function fetchIG(url){
-  const d=await apiGet(\`\${API_BASE}/instagram?url=\${encodeURIComponent(url)}\`);
-  if(!d.status || !d.data) throw new Error(d.message || 'Instagram ora ngasilake data');
+  const d = await apiGet(`${API_BASE}/instagram?url=${encodeURIComponent(url)}`);
+  if(!d.status || !d.data) throw new Error('ig');
 
-  const r=d.data;
-  const items=Array.isArray(r.items)?r.items:[];
-  const btns=items.filter(item=>item?.url).map((item,index)=>{
-    const isVideo=(item.type||'').toLowerCase()==='video';
-    return {
-      lb:isVideo?\`Download Video\${index?' '+(index+1):''}\`:\`Download Foto\${index?' '+(index+1):''}\`,
-      sub:isVideo?'MP4':'Gambar',
-      url:item.url,
-      ic:isVideo?'fas fa-video':'fas fa-image'
-    };
+  const r = d.data;
+  const items = Array.isArray(r.items) ? r.items : [];
+  const btns = [];
+  let thumb = '';
+  let vidUrl = '';
+
+  items.forEach((it, i)=>{
+    if(!it || !it.url) return;
+    const isVideo = it.type === 'video' || /\.mp4($|\?)/i.test(it.filename || it.url);
+    if(isVideo){
+      if(!vidUrl) vidUrl = it.url;
+      btns.push({
+        lb: items.length > 1 ? `Download Video ${i+1}` : 'Download Video',
+        sub: it.filename || 'MP4 HD',
+        url: it.url,
+        filename: it.filename || `instagram_${i+1}.mp4`,
+        ic: 'fas fa-video'
+      });
+    }else{
+      if(!thumb) thumb = it.url;
+      btns.push({
+        lb: items.length > 1 ? `Download Foto ${i+1}` : 'Download Foto',
+        sub: it.filename || 'JPG HD',
+        url: it.url,
+        filename: it.filename || `instagram_${i+1}.jpg`,
+        ic: 'fas fa-image'
+      });
+    }
+    if(!thumb && it.thumbnail) thumb = it.thumbnail;
   });
-  const firstImage=items.find(item=>(item.type||'').toLowerCase()==='image')?.url || '';
-  const firstVideo=items.find(item=>(item.type||'').toLowerCase()==='video')?.url || '';
-  const thumb=items[0]?.thumbnail || items[0]?.cover || r.thumbnail || firstImage;
+
+  const meta = [];
+  if(r.type) meta.push({ic:'fas fa-photo-film', tx:r.type.toUpperCase()});
+  if(r.total) meta.push({ic:'fas fa-layer-group', tx:`${r.total} Item`});
 
   return {
     thumb,
-    ratio:'portrait',
-    isVid:!!firstVideo,
-    vidUrl:firstVideo,
-    title:r.title || r.caption || r.info?.headline || 'Instagram Post',
-    author:r.author?.name || r.username || 'Instagram',
-    meta:r.total?[{ic:'fas fa-layer-group',tx:\`\${r.total} media\`}]:[],
+    ratio: 'portrait',
+    isVid: !!vidUrl,
+    vidUrl,
+    title: r.type ? `Instagram ${r.type.charAt(0).toUpperCase() + r.type.slice(1)}` : 'Instagram Post',
+    author: 'Instagram',
+    meta,
     btns,
-    isTT:false,
-    useTTEmbed:false
+    isTT: false,
+    useTTEmbed: false
   };
 }
 
 async function fetchFB(url){
-  const d=await apiGet(\`\${API_BASE}/facebook?url=\${encodeURIComponent(url)}\`);
-  if(!d.status || !d.data) throw new Error(d.message || 'Facebook ora ngasilake data');
+  const d = await apiGet(`${API_BASE}/facebook?url=${encodeURIComponent(url)}`);
+  if(!d.status || !d.data) throw new Error('fb');
 
-  const r=d.data;
-  const videos=Array.isArray(r.videos)?r.videos.filter(v=>v?.url):[];
-  const qualityOptions=videos.map(v=>({
-    label:\`Video \${v.quality || 'MP4'}\`,
-    sub:v.size || v.quality || 'Facebook video',
-    url:v.url
-  }));
+  const r = d.data;
+  const title = cleanText(r.caption || r.title || 'Facebook Video');
+  const thumb = r.thumbnail || (Array.isArray(r.images) && r.images[0]?.url) || null;
+  const author = (r.user?.fullname && r.user.fullname !== '-') ? r.user.fullname : (r.user?.username && r.user.username !== '-' ? r.user.username : 'Facebook Video');
 
-  if(!qualityOptions.length){
-    if(r.hd) qualityOptions.push({label:'Video HD',sub:'HD · MP4',url:r.hd});
-    if(r.sd) qualityOptions.push({label:'Video SD',sub:'SD · MP4',url:r.sd});
-    if(!qualityOptions.length && r.video_url){
-      qualityOptions.push({label:'Video',sub:'MP4',url:r.video_url});
-    }
+  const btns = [];
+  const seen = new Set();
+  const addBtn = (lb, sub, u, ic, filename='')=>{
+    if(!u || seen.has(u)) return;
+    seen.add(u);
+    btns.push({lb, sub, url:u, filename, ic});
+  };
+
+  let firstVid = '';
+  if(Array.isArray(r.videos)){
+    r.videos.forEach(v=>{
+      if(!v?.url) return;
+      if(!firstVid) firstVid = v.url;
+      const q = (v.quality || 'Video').toUpperCase();
+      addBtn(`Download ${q}`, q==='HD' ? 'MP4 Kualitas Tinggi' : 'MP4 Standar', v.url, 'fas fa-video');
+    });
+  }
+  if(r.hd){ if(!firstVid) firstVid = r.hd; addBtn('Download HD', 'MP4 Kualitas Tinggi', r.hd, 'fas fa-video'); }
+  if(r.sd){ if(!firstVid) firstVid = r.sd; addBtn('Download SD', 'MP4 Standar', r.sd, 'fas fa-video'); }
+  if(r.video_url){ if(!firstVid) firstVid = r.video_url; addBtn('Download Video', 'MP4', r.video_url, 'fas fa-video'); }
+
+  const audUrl = r.audio?.url || r.mp3;
+  if(audUrl){
+    const sz = r.audio?.size?.mb ? ` · ${r.audio.size.mb} MB` : '';
+    addBtn('Download Audio MP3', `MP3 Audio${sz}`, audUrl, 'fas fa-music', r.audio?.filename||'facebook_audio.mp3');
   }
 
-  const audioUrl=typeof r.mp3==='string'?r.mp3:(r.audio?.url || '');
-  const btns=audioUrl?[{lb:'Download Audio',sub:'MP3',url:audioUrl,ic:'fas fa-music'}]:[];
-  const author=r.user?.fullname || r.user?.username || 'Facebook';
+  const meta = [];
+  if(r.type) meta.push({ic:'fas fa-film', tx:r.type.toUpperCase()});
+  if(r.audio?.size?.mb) meta.push({ic:'fas fa-music', tx:`MP3 ${r.audio.size.mb} MB`});
 
   return {
-    thumb:r.thumbnail || '',
-    ratio:'wide',
-    isVid:qualityOptions.length>0,
-    vidUrl:qualityOptions[0]?.url || '',
-    title:r.caption || r.title || 'Facebook Video',
+    thumb,
+    ratio: 'wide',
+    isVid: !!firstVid,
+    vidUrl: firstVid,
+    title,
     author,
-    meta:r.type?[{ic:'fas fa-photo-film',tx:r.type}]:[],
-    qualityOptions,
+    meta,
     btns,
-    isTT:false,
-    useTTEmbed:false
+    isTT: false,
+    useTTEmbed: false
   };
 }
 
 async function fetchPIN(url){
-  const d=await apiGet(\`\${API_BASE}/pindl?url=\${encodeURIComponent(url)}\`);
-  if(!d.status || !d.data) throw new Error(d.message || 'Pinterest ora ngasilake data');
+  const d = await apiGet(`${API_BASE}/pindl?url=${encodeURIComponent(url)}`);
+  if(!d.status || !d.data) throw new Error('pin');
 
-  const r=d.data;
-  const info=r.info || {};
-  const imageUrl=r.image || info.image || '';
-  const videoUrl=r.video || '';
-  const btns=[];
-  if(videoUrl) btns.push({lb:'Download Video',sub:'MP4',url:videoUrl,ic:'fas fa-video'});
-  if(imageUrl) btns.push({lb:'Download Gambar',sub:'JPG / Original',url:imageUrl,ic:'fas fa-image'});
+  const r = d.data;
+  const info = r.info || {};
+  const imgUrl = r.image || info.image || '';
+  const vidUrl = r.video || '';
+  const btns = [];
+
+  if(vidUrl) btns.push({lb:'Download Video', sub:'MP4 HD', url:vidUrl, ic:'fas fa-video'});
+  if(imgUrl) btns.push({lb:'Download Gambar', sub:'Original HD', url:imgUrl, ic:'fas fa-image'});
+
+  const author = info.author?.name || (info.author?.alternateName ? '@'+info.author.alternateName : 'Pinterest');
+  const title = info.headline || info.articleBody || 'Pinterest';
+  const meta = [];
+  if(r.type) meta.push({ic:'fas fa-thumbtack', tx:r.type.toUpperCase()});
+  const stat = (info.interactionStatistic || []).find(x=>x.description==='Saves' || /LikeAction/i.test(x.interactionType?.['@type']||''));
+  if(stat?.userInteractionCount != null){
+    meta.push({ic:'fas fa-bookmark', tx:`${Number(stat.userInteractionCount).toLocaleString('id-ID')} Saves`});
+  }
 
   return {
-    thumb:imageUrl || '',
-    ratio:'portrait',
-    isVid:!!videoUrl,
-    vidUrl:videoUrl,
-    title:info.headline || r.title || 'Pinterest Pin',
-    author:info.author?.name || info.author?.alternateName || 'Pinterest',
-    meta:info.datePublished?[{ic:'fas fa-calendar',tx:info.datePublished.slice(0,10)}]:[],
+    thumb: imgUrl,
+    ratio: 'portrait',
+    isVid: !!vidUrl,
+    vidUrl,
+    title,
+    author,
+    meta,
     btns,
-    isTT:false,
-    useTTEmbed:false
+    isTT: false,
+    useTTEmbed: false
   };
 }
 
 async function fetchMF(url){
-  const d=await apiGet(\`\${API_BASE}/mediafire?url=\${encodeURIComponent(url)}\`);
-  if(!d.status || !d.data) throw new Error(d.message || 'MediaFire ora ngasilake data');
+  const d = await apiGet(`${API_BASE}/mediafire?url=${encodeURIComponent(url)}`);
+  if(!d.status || !d.data) throw new Error('mf');
 
-  const r=d.data;
-  const size=r.size || (r.size_bytes?(\`\${(r.size_bytes/1024/1024).toFixed(2)} MB\`):'');
-  const meta=[
-    size?{ic:'fas fa-weight-hanging',tx:size}:null,
-    r.filetype?{ic:'fas fa-file',tx:r.filetype}:null,
-    r.ext?{ic:'fas fa-file-code',tx:r.ext.toUpperCase()}:null
+  const r = d.data;
+  const owner = (r.owner || '').trim();
+  const meta = [
+    r.size ? {ic:'fas fa-weight-hanging', tx:r.size} : null,
+    (r.ext || r.filetype) ? {ic:'fas fa-file', tx:(r.ext || r.filetype).toUpperCase()} : null,
+    r.privacy ? {ic:'fas fa-lock-open', tx:r.privacy} : null,
+    owner ? {ic:'fas fa-user', tx:owner} : null
   ].filter(Boolean);
-  const downloadUrl=r.download || r.link || '';
 
   return {
-    thumb:'',
-    ratio:'wide',
-    isVid:false,
-    vidUrl:'',
-    title:r.filename || 'MediaFire File',
-    author:'MediaFire',
+    thumb: null,
+    ratio: 'wide',
+    isVid: false,
+    vidUrl: '',
+    title: r.filename || 'MediaFire File',
+    author: 'MediaFire',
     meta,
-    btns:downloadUrl?[{lb:'Download File',sub:size || r.mimetype || r.ext || 'File',url:downloadUrl,ic:'fas fa-download'}]:[],
-    isTT:false,
-    useTTEmbed:false
+    btns: r.download ? [{lb:'Download File', sub:`${r.size || r.filetype || 'File'}${r.ext ? ' · '+r.ext.toUpperCase() : ''}`, url:r.download, filename:r.filename||'mediafire_file', ic:'fas fa-download'}] : [],
+    isTT: false,
+    useTTEmbed: false
   };
+}
+
+/* ─── QUALITY PICKER HELPERS ────────────── */
+function setupQualityPicker(groups){
+  const picker = document.getElementById('q-picker');
+  const tabsEl = document.getElementById('q-tabs');
+  if(!groups || (!groups.video?.length && !groups.audio?.length)){
+    curQualGroups = null;
+    picker.classList.remove('on');
+    return false;
+  }
+
+  curQualGroups = groups;
+  const hasVid = groups.video?.length > 0;
+  const hasAud = groups.audio?.length > 0;
+  curQualTab = hasVid ? 'video' : 'audio';
+
+  tabsEl.innerHTML = '';
+  if(hasVid){
+    tabsEl.innerHTML += `<button type="button" class="q-tab${curQualTab==='video'?' on':''}" id="qt-video" onclick="switchQualTab('video')"><i class="fas fa-video"></i>&nbsp;Video (${groups.video.length})</button>`;
+  }
+  if(hasAud){
+    tabsEl.innerHTML += `<button type="button" class="q-tab${curQualTab==='audio'?' on':''}" id="qt-audio" onclick="switchQualTab('audio')"><i class="fas fa-music"></i>&nbsp;Audio (${groups.audio.length})</button>`;
+  }
+  tabsEl.style.gridTemplateColumns = (hasVid && hasAud) ? '1fr 1fr' : '1fr';
+
+  picker.classList.add('on');
+  populateQualityOptions();
+  return true;
+}
+
+function switchQualTab(tab){
+  curQualTab = tab;
+  const tv = document.getElementById('qt-video');
+  const ta = document.getElementById('qt-audio');
+  if(tv) tv.classList.toggle('on', tab==='video');
+  if(ta) ta.classList.toggle('on', tab==='audio');
+  populateQualityOptions();
+}
+
+function populateQualityOptions(){
+  if(!curQualGroups) return;
+  const list = curQualGroups[curQualTab] || [];
+  const sel = document.getElementById('q-select');
+  const cnt = document.getElementById('q-count');
+  const note = document.getElementById('q-note');
+
+  sel.innerHTML = '';
+  list.forEach((item, i)=>{
+    const opt = document.createElement('option');
+    opt.value = i;
+    opt.textContent = item.label;
+    sel.appendChild(opt);
+  });
+
+  cnt.textContent = `${list.length} opsi`;
+  note.textContent = curQualTab === 'video'
+    ? 'Tip: Jika resolusi tinggi tidak ada suara di player, pilih force download atau audio MP3 terpisah.'
+    : 'Pilih bitrate audio sesuai kebutuhan (320 kbps paling jernih).';
+  onQualityChange();
+}
+
+function onQualityChange(){
+  if(!curQualGroups) return;
+  const list = curQualGroups[curQualTab] || [];
+  const idx = Number(document.getElementById('q-select').value) || 0;
+  const item = list[idx];
+  if(!item) return;
+
+  curUrls = [item.url];
+  curVidUrl = curQualTab === 'video' ? (item.directUrl || item.url) : '';
+
+  const playBtn = document.getElementById('play-btn');
+  if(curVidUrl){
+    playBtn.classList.remove('off');
+    playBtn.dataset.url = curVidUrl;
+  }else{
+    playBtn.classList.add('off');
+  }
+
+  const btnsEl = document.getElementById('dl-btns');
+  btnsEl.innerHTML = '';
+  const a = document.createElement('a');
+  a.className = 'dl-btn-a';
+  a.href = item.url;
+  a.target = '_blank';
+  a.rel = 'noopener noreferrer';
+  a.innerHTML = `<div class="dl-btn-ic"><i class="${item.ic}"></i></div><div class="dl-btn-tx"><div class="dl-btn-title">${curQualTab==='audio'?'Download Audio':'Download Video'}</div><div class="dl-btn-sub">${escapeHtml(item.label)}</div></div><i class="fas fa-external-link-alt dl-btn-arr"></i>`;
+  btnsEl.appendChild(a);
 }
 
 /* ─── RENDER RESULT ─────────────────────── */
 function renderResult(data, pl){
-  const qualityOptions=Array.isArray(data.qualityOptions)?data.qualityOptions.filter(option=>option?.url):[];
-  const regularButtons=Array.isArray(data.btns)?data.btns.filter(button=>button?.url):[];
-  curUrls=qualityOptions.length?[qualityOptions[0].url]:[];
-  curUrls.push(...regularButtons.map(button=>button.url));
-  curVidUrl=data.vidUrl || '';
+  curUrls = data.btns.map(b=>b.url).filter(Boolean);
+  curVidUrl = data.vidUrl || '';
 
-  const grid=document.getElementById('result-grid');
-  const thumbCol=document.getElementById('thumb-col');
-  const thumbBox=document.getElementById('thumb-box');
-  const thumbImg=document.getElementById('thumb-img');
-  const playBtn=document.getElementById('play-btn');
-  const ttEmbed=document.getElementById('tt-embed');
+  const grid    = document.getElementById('result-grid');
+  const thumbCol= document.getElementById('thumb-col');
+  const thumbBox= document.getElementById('thumb-box');
+  const thumbImg= document.getElementById('thumb-img');
+  const playBtn = document.getElementById('play-btn');
+  const ttEmbed = document.getElementById('tt-embed');
 
-  thumbBox.style.display='';
-  ttEmbed.style.display='none';
+  // Reset state
+  thumbBox.style.display=''; 
+  ttEmbed.style.display='none'; 
   ttEmbed.innerHTML='';
   playBtn.classList.add('off');
 
-  const showThumb=!!(data.thumb || data.useTTEmbed);
+  const showThumb = !!(data.thumb || data.useTTEmbed);
+
   if(!showThumb){
-    thumbCol.style.display='none';
+    thumbCol.style.display='none'; 
     grid.classList.add('wide');
   } else {
-    thumbCol.style.display='';
+    thumbCol.style.display=''; 
     grid.classList.remove('wide');
 
     if(data.useTTEmbed){
-      thumbBox.style.display='none';
+      thumbBox.style.display='none'; 
       ttEmbed.style.display='block';
-      const m=(data.ttUrl || '').match(/\/video\/(\d+)/);
-      const tid=m?m[1]:null;
+      const m = data.ttUrl.match(/\/video\/(\d+)/);
+      const tid = m?m[1]:null;
+      
       if(tid){
-        const frame=document.createElement('iframe');
-        frame.src=\`https://www.tiktok.com/embed/v2/\${tid}\`;
-        frame.allow='autoplay; encrypted-media';
-        frame.setAttribute('allowfullscreen','');
-        frame.scrolling='no';
-        ttEmbed.appendChild(frame);
+        ttEmbed.innerHTML=`<iframe src="https://www.tiktok.com/embed/v2/${tid}" allowfullscreen allow="autoplay;encrypted-media" scrolling="no" frameborder="0"></iframe>`;
       } else {
-        ttEmbed.style.display='none';
-        thumbCol.style.display='none';
+        ttEmbed.style.display='none'; 
+        thumbCol.style.display='none'; 
         grid.classList.add('wide');
       }
     } else {
-      thumbBox.style.display='';
+      thumbBox.style.display=''; 
       ttEmbed.style.display='none';
-      thumbBox.className='thumb-box '+(data.ratio || 'portrait');
+      thumbBox.className='thumb-box '+(data.ratio||'portrait');
       thumbImg.src='';
-      thumbImg.onerror=()=>{
-        thumbCol.style.display='none';
-        grid.classList.add('wide');
+      
+      thumbImg.onerror=()=>{ 
+        thumbCol.style.display='none'; 
+        grid.classList.add('wide'); 
       };
+      
+      thumbImg.onload=()=>{};
       thumbImg.src=data.thumb;
+      
       if(data.isVid && curVidUrl && !data.isTT){
         playBtn.classList.remove('off');
-        playBtn.dataset.url=curVidUrl;
+        playBtn.dataset.url = curVidUrl;
       }
     }
   }
 
-  document.getElementById('vid-author').textContent=data.author || '';
-  const pc=PLAT[pl];
-  document.getElementById('res-label').innerHTML=\`<i class="\${pc.ic}" style="margin-right:5px"></i>\${pc.nm}\`;
-  document.getElementById('vid-title').textContent=data.title || 'Konten';
+  document.getElementById('vid-author').textContent = data.author||'';
+  const pc = PLAT[pl];
+  document.getElementById('res-label').innerHTML = `<i class="${pc.ic}" style="margin-right:5px"></i>${pc.nm}`;
+  document.getElementById('vid-title').textContent = data.title||'Konten';
 
-  const metaEl=document.getElementById('res-meta');
+  const metaEl = document.getElementById('res-meta');
   metaEl.innerHTML='';
-  (data.meta || []).forEach(meta=>{
-    const chip=document.createElement('div');
-    chip.className='meta-chip';
-    const icon=document.createElement('i');
-    icon.className=meta.ic || 'fas fa-info-circle';
-    const text=document.createTextNode(' '+(meta.tx || ''));
-    chip.append(icon,text);
-    metaEl.appendChild(chip);
+  
+  (data.meta||[]).forEach(m=>{
+    const c=document.createElement('div'); 
+    c.className='meta-chip';
+    c.innerHTML=`<i class="${m.ic}"></i> ${escapeHtml(m.tx)}`; 
+    metaEl.appendChild(c);
   });
 
-  const btnsEl=document.getElementById('dl-btns');
-  btnsEl.innerHTML='';
-
-  function makeDownloadButton(button, extraClass=''){
-    const anchor=document.createElement('a');
-    anchor.className='dl-btn-a'+(extraClass?' '+extraClass:'');
-    anchor.href=button.url;
-    anchor.target='_blank';
-    anchor.rel='noopener noreferrer';
-    const iconWrap=document.createElement('div');
-    iconWrap.className='dl-btn-ic';
-    const icon=document.createElement('i');
-    icon.className=button.ic || 'fas fa-download';
-    iconWrap.appendChild(icon);
-    const copy=document.createElement('div');
-    copy.className='dl-btn-tx';
-    const title=document.createElement('div');
-    title.className='dl-btn-title';
-    title.textContent=button.lb || 'Download';
-    const sub=document.createElement('div');
-    sub.className='dl-btn-sub';
-    sub.textContent=button.sub || '';
-    copy.append(title,sub);
-    const arrow=document.createElement('i');
-    arrow.className='fas fa-external-link-alt dl-btn-arr';
-    anchor.append(iconWrap,copy,arrow);
-    return anchor;
-  }
-
-  if(qualityOptions.length){
-    const picker=document.createElement('div');
-    picker.className='quality-picker';
-    const label=document.createElement('label');
-    label.className='quality-picker-label';
-    label.textContent='Pilih kualitas / format';
-    const select=document.createElement('select');
-    select.className='quality-select';
-    select.setAttribute('aria-label','Pilih kualitas unduhan');
-
-    qualityOptions.forEach((option,index)=>{
-      const item=document.createElement('option');
-      item.value=String(index);
-      item.textContent=option.label || ('Format '+(index+1));
-      select.appendChild(item);
+  const usedQualityPicker = setupQualityPicker(data.qualityGroups);
+  if(!usedQualityPicker){
+    const btnsEl = document.getElementById('dl-btns');
+    btnsEl.innerHTML='';
+    
+    data.btns.forEach(btn=>{
+      const a=document.createElement('a');
+      a.className='dl-btn-a'; 
+      a.href=btn.url; 
+      a.target='_blank';
+      a.rel='noopener noreferrer';
+      a.innerHTML=`<div class="dl-btn-ic"><i class="${btn.ic}"></i></div><div class="dl-btn-tx"><div class="dl-btn-title">${escapeHtml(btn.lb)}</div><div class="dl-btn-sub">${escapeHtml(btn.sub)}</div></div><i class="fas fa-external-link-alt dl-btn-arr"></i>`;
+      btnsEl.appendChild(a);
     });
-
-    const selectedButton=makeDownloadButton({
-      lb:'Download pilihan',
-      sub:qualityOptions[0].sub || qualityOptions[0].label,
-      url:qualityOptions[0].url,
-      ic:'fas fa-download'
-    },'quality-download');
-
-    select.addEventListener('change',()=>{
-      const option=qualityOptions[Number(select.value)] || qualityOptions[0];
-      selectedButton.href=option.url;
-      selectedButton.querySelector('.dl-btn-title').textContent='Download pilihan';
-      selectedButton.querySelector('.dl-btn-sub').textContent=option.sub || option.label || '';
-      curUrls[0]=option.url;
-    });
-
-    picker.append(label,select,selectedButton);
-    btnsEl.appendChild(picker);
+    
+    if(!data.btns.length) btnsEl.innerHTML='<p style="color:var(--sub);font-size:.82rem;padding:4px 0">Tidak ada link download tersedia.</p>';
   }
 
-  regularButtons.forEach(button=>btnsEl.appendChild(makeDownloadButton(button)));
-
-  if(!qualityOptions.length && !regularButtons.length){
-    btnsEl.innerHTML='<p style="color:var(--sub);font-size:.82rem;padding:4px 0">Ora ana link download sing kasedhiya saka API.</p>';
-  }
-
-  const result=document.getElementById('result');
-  result.classList.add('on');
-  setTimeout(()=>result.classList.add('vis'),50);
+  const rc = document.getElementById('result');
+  rc.classList.add('on');
+  setTimeout(()=>rc.classList.add('vis'), 50);
 }
 
 /* ─── VIDEO MODAL ─────────────────────── */
@@ -1914,7 +2119,7 @@ function showLoad(v){ document.getElementById('loading').classList.toggle('on',v
 function hideResult(){
   const r=document.getElementById('result');
   r.classList.remove('vis');
-  setTimeout(()=>r.classList.remove('on'),450);
+  setTimeout(()=>{ r.classList.remove('on'); document.getElementById('q-picker').classList.remove('on'); curQualGroups=null; },450);
 }
 
 function resetApp(){
